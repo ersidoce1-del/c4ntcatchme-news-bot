@@ -1,8 +1,7 @@
 
 import feedparser
-import random
-import time
-from datetime import datetime, timezone
+import re
+from html import unescape
 
 FEEDS = [
     "https://www.coindesk.com/arc/outboundfeeds/rss/",
@@ -11,58 +10,58 @@ FEEDS = [
     "https://bitcoinmagazine.com/.rss/full/"
 ]
 
-POSTED = set()
+def clean_text(text):
+    text = re.sub(r"<[^>]+>", " ", text)
+    return unescape(text).strip()
 
 def get_news():
-    news = []
+    articles = []
+    seen = set()
 
     for url in FEEDS:
         try:
             feed = feedparser.parse(url)
 
             for entry in feed.entries[:10]:
-                title = entry.get("title", "").strip()
-                link = entry.get("link", "").strip()
-                summary = entry.get("summary", "").strip()
+                title = clean_text(entry.get("title", ""))
+                link = entry.get("link", "")
 
-                if title and link and link not in POSTED:
-                    news.append({
+                if title and link and link not in seen:
+                    seen.add(link)
+                    articles.append({
                         "title": title,
-                        "link": link,
-                        "summary": summary
+                        "link": link
                     })
+
         except Exception as error:
             print("Feed error:", error)
 
-    return news
-
-def create_post(article):
-    title = article["title"]
-    link = article["link"]
-
-    post = (
-        f"🚨 CRYPTO NEWS\n\n"
-        f"{title}\n\n"
-        f"Read more: {link}\n\n"
-        f"#Crypto #Bitcoin #Blockchain"
-    )
-
-    return post[:275]
+    return articles
 
 def main():
     print("C4NTCATCHME CRYPTO NEWS BOT")
-    print("News scanner started!")
+    print("Scanning crypto news...")
 
-    while True:
-        articles = get_news()
+    articles = get_news()
 
-        for article in articles[:3]:
-            print("\nNEW NEWS FOUND!")
-            print(create_post(article))
-            POSTED.add(article["link"])
+    if not articles:
+        print("No news found.")
+        return
 
-        print("\nNext scan in 15 minutes.")
-        time.sleep(900)
+    for article in articles[:3]:
+        post = (
+            "🚨 CRYPTO NEWS\n\n"
+            + article["title"]
+            + "\n\nRead more: "
+            + article["link"]
+            + "\n\n#Crypto #Bitcoin #Blockchain"
+        )
+
+        print("\nNEW NEWS FOUND!")
+        print(post[:275])
+        print("=" * 40)
+
+    print("News scan completed!")
 
 if __name__ == "__main__":
     main()
